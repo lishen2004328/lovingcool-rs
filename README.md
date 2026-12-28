@@ -4,14 +4,34 @@
 
 用单一原生守护进程 + 按需独立 UI 窗口替代原厂 Electron 多进程与 `SystemInfos.exe`，显著降低内存与 CPU 占用。
 
+## 软件截图与功能演示
+
+### Studio 可视化工作台
+
+双击 `LovingCoolRS.exe` 或左键单击托盘图标，弹出无地址栏的 `LovingCoolRS Studio` 独立窗口；关闭窗口后前端进程彻底释放，后台零 UI 内存残留。
+
+![LovingCoolRS Studio 可视化工作台](docs/assets/studio-ui.png)
+
+### 动态推流与内置预设演示
+
+| 10 FPS 真彩动态推流演示（含实时硬件数据刷新） | 内置预设：全能仪表盘（实机离线渲染） |
+| :---: | :---: |
+| ![LovingCoolRS 动态推流演示](docs/assets/live-demo.gif) | ![LovingCoolRS 内置全能仪表盘预设](docs/assets/preset-dashboard.png) |
+
+- **左侧动态演示**：24-bit 真彩色 JPEG 帧序列背景（无 256 色 GIF 棋盘格噪点），左上角直显 AMD Ryzen 7 9800X3D 真实 `Tctl/Tdie` 温度，右上角直显 GPU 核心温度，底部 `CPU / GPU USAGE` 与 Windows 11 任务管理器同源。
+- **右侧内置预设**：纯代码零素材渲染的「全能仪表盘」预设，另有「壁纸悬浮胶囊」「双环赛博核心」可在顶部一键切换并自由拖拽编辑。
+
 ## 实测占用对比
 
-| 方案 | 进程形态 | 私有内存 | 备注 |
-| --- | --- | --- | --- |
-| 原厂驱动 | Electron 多进程 + `SystemInfos.exe` | ~630.6 MB | 常驻软渲染 |
-| **LovingCoolRS** | 单一原生 Rust 进程（UI 关窗即退出） | ~77–79 MB（含直连 `HWiNFO64.dll` 测温） | 降幅约 87.5% |
+![LovingCoolRS vs 原厂驱动 实测资源占用对比](docs/assets/resource-benchmark.png)
 
-> 若本机未安装或未加载 `HWiNFO64.dll`，程序仍可正常运行并进一步降低内存占用（CPU 温度字段显示 `--`）。
+测试环境：`Windows 11` · `AMD Ryzen 7 9800X3D` · `NVIDIA GeForce RTX 4070 SUPER` · `TXW818-ST7701S-4.0inch`（`480×480`，`COM3`，固件 `2.6`）。
+
+| 方案 | 进程数 | 私有内存（Private Bytes） | 常驻物理内存（Working Set） | CPU 占用 | 说明 |
+| :--- | :---: | ---: | ---: | ---: | :--- |
+| 原厂 `LOVINGCOOL MONITOR` | 5 | **630.6 MB** | — | 持续偏高（软渲染） | Electron ×4（`202.5 + 183.4 + 147.6 + 13.3 MB`）+ `SystemInfos.exe`（`83.8 MB`） |
+| **LovingCoolRS（完整模式）** | **1** | **83.4 MB**（**-86.8%**） | **20.1 MB** | **1.73%**（10 FPS 动态推流） | 连续运行态实测，含直连 `HWiNFO64.dll` 测温与 PDH 同源采集 |
+| **LovingCoolRS（轻量模式）** | **1** | **50.6 MB**（**-92.0%**） | — | ~0.5% | 无 `HWiNFO64.dll` 测温时（CPU 温度字段显示 `--`） |
 
 ## 核心功能
 
@@ -98,5 +118,5 @@ cargo +stable-x86_64-pc-windows-gnu build --release
 ## 免责声明与许可
 
 - 本项目为非官方社区开源实现，与 LOVINGCOOL 官方无关。
-- 仓库**不包含**原厂二进制文件、`HWiNFO64.dll`、`ffmpeg.exe` 或任何原厂主题图片/视频素材；相关组件仅在用户本机已合法安装时按需调用。
-- 许可证请见仓库根目录 `LICENSE` 文件。
+- 仓库**不包含**原厂二进制文件、`HWiNFO64.dll`、`ffmpeg.exe` 或任何原厂主题源文件/视频包；相关组件仅在用户本机已合法安装时按需调用。
+- 许可证请见仓库根目录 [LICENSE](LICENSE) 文件。
