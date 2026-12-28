@@ -1,0 +1,20 @@
+# Rust 构建产物与本地工具链配置
+/target/
+/.cargo/config.toml
+
+# 打包目录与第三方视频帧/媒体缓存（勿提交版权素材）
+/dist/
+/media/
+
+# 本机运行配置、布局与日志
+/config.toml
+/layout.json
+/.studio_port
+*.log
+/preview.png
+
+# 临时文件与系统文件
+*.tmp
+*.bak
+.DS_Store
+Thumbs.db

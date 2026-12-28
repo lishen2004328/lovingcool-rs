@@ -1,0 +1,1490 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>LovingCoolRS Studio · 副屏可视化工作台</title>
+<style>
+  :root {
+    --bg-root: #0a0d14;
+    --bg-panel: #111622;
+    --bg-card: #171e2e;
+    --bg-hover: #1e273b;
+    --border: rgba(255, 255, 255, 0.08);
+    --border-strong: rgba(147, 239, 220, 0.45);
+    --accent: #7be8d8;
+    --accent-dim: rgba(123, 232, 216, 0.14);
+    --blue: #7aa8ff;
+    --danger: #ff6b7b;
+    --text-main: #eef2ff;
+    --text-sub: #94a3b8;
+    --text-muted: #64748b;
+    --mono: 'JetBrains Mono', Consolas, 'Courier New', monospace;
+    --sans: 'Segoe UI', 'Microsoft YaHei UI', system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  input, select, textarea { user-select: text; font-family: inherit; }
+  body {
+    background: var(--bg-root);
+    color: var(--text-main);
+    font-family: var(--sans);
+    font-size: 13px;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* 顶部栏 */
+  .topbar {
+    height: 54px;
+    background: var(--bg-panel);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 18px;
+    flex-shrink: 0;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .brand-logo {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    background: linear-gradient(135deg, var(--accent), var(--blue));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #081018;
+    font-weight: 800;
+    font-size: 14px;
+  }
+  .brand-title { font-weight: 700; font-size: 15px; letter-spacing: 0.3px; }
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    font-size: 12px;
+    color: var(--text-sub);
+    font-family: var(--mono);
+  }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #f59e0b; }
+  .dot.ok { background: #10b981; box-shadow: 0 0 8px rgba(16,185,129,0.6); }
+
+  .preset-bar { display: flex; align-items: center; gap: 8px; }
+  .topbar-actions { display: flex; align-items: center; gap: 10px; }
+
+  /* 通用按钮 */
+  .btn {
+    background: var(--bg-card);
+    color: var(--text-main);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 6px 12px;
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+  }
+  .btn:hover { background: var(--bg-hover); border-color: rgba(255,255,255,0.18); }
+  .btn.primary {
+    background: var(--accent);
+    color: #071318;
+    border-color: transparent;
+    font-weight: 700;
+  }
+  .btn.primary:hover { filter: brightness(1.08); }
+  .btn.danger { color: var(--danger); border-color: rgba(255,107,123,0.25); }
+  .btn.danger:hover { background: rgba(255,107,123,0.12); }
+  .btn.active {
+    background: var(--accent-dim);
+    color: var(--accent);
+    border-color: var(--border-strong);
+  }
+  .btn.sm { padding: 4px 8px; font-size: 11px; border-radius: 5px; }
+
+  /* 主体三栏 */
+  .workspace {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 310px 1fr 320px;
+    min-height: 0;
+  }
+  .panel {
+    background: var(--bg-panel);
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .panel-left { border-right: 1px solid var(--border); }
+  .panel-right { border-left: 1px solid var(--border); overflow-y: auto; }
+
+  /* 左侧标签栏 */
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    border-bottom: 1px solid var(--border);
+    padding: 6px;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+  .tab-btn {
+    background: transparent;
+    color: var(--text-sub);
+    border: none;
+    padding: 7px 4px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .tab-btn:hover { color: var(--text-main); background: rgba(255,255,255,0.04); }
+  .tab-btn.active { background: var(--bg-card); color: var(--accent); }
+
+  .tab-pane { display: none; flex-direction: column; flex: 1; min-height: 0; padding: 12px; gap: 10px; overflow-y: auto; }
+  .tab-pane.active { display: flex; }
+
+  /* 添加控件网格 */
+  .add-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .layer-list {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    overflow-y: auto;
+    flex: 1;
+    padding-right: 2px;
+  }
+  .layer-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 7px 9px;
+    border-radius: 7px;
+    background: var(--bg-card);
+    border: 1px solid transparent;
+    cursor: pointer;
+    gap: 6px;
+  }
+  .layer-item:hover { background: var(--bg-hover); }
+  .layer-item.selected {
+    border-color: var(--border-strong);
+    background: var(--accent-dim);
+  }
+  .layer-item.hidden-layer { opacity: 0.45; }
+  .layer-meta { display: flex; align-items: center; gap: 7px; min-width: 0; flex: 1; }
+  .badge {
+    font-size: 10px;
+    font-family: var(--mono);
+    padding: 2px 5px;
+    border-radius: 4px;
+    background: rgba(255,255,255,0.08);
+    color: var(--accent);
+    text-transform: uppercase;
+    flex-shrink: 0;
+  }
+  .layer-name {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: 12px;
+  }
+  .layer-ops { display: flex; gap: 3px; flex-shrink: 0; }
+  .icon-btn {
+    background: transparent;
+    border: none;
+    color: var(--text-sub);
+    cursor: pointer;
+    padding: 2px 5px;
+    border-radius: 4px;
+    font-size: 12px;
+  }
+  .icon-btn:hover { background: rgba(255,255,255,0.1); color: var(--text-main); }
+
+  /* 背景上传区 */
+  .upload-drop {
+    border: 1.5px dashed rgba(123, 232, 216, 0.35);
+    border-radius: 10px;
+    padding: 22px 14px;
+    text-align: center;
+    background: rgba(123, 232, 216, 0.04);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .upload-drop:hover { background: rgba(123, 232, 216, 0.09); border-color: var(--accent); }
+  .bg-preview-box {
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    background: #07090e;
+    aspect-ratio: 1 / 1;
+    max-height: 180px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .bg-preview-box img { width: 100%; height: 100%; object-fit: cover; }
+
+  /* 原厂主题卡片 */
+  .vendor-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+  }
+  .vendor-thumb {
+    height: 118px;
+    background: #080b11;
+    position: relative;
+    overflow: hidden;
+  }
+  .vendor-thumb img { width: 100%; height: 100%; object-fit: cover; }
+  .vendor-res {
+    position: absolute;
+    top: 7px;
+    right: 7px;
+    background: rgba(0,0,0,0.72);
+    color: var(--accent);
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-family: var(--mono);
+  }
+  .vendor-body {
+    padding: 9px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .vendor-title { font-size: 12px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* 中央画布舞台 */
+  .stage-area {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 20px;
+    background:
+      radial-gradient(circle at 50% 45%, rgba(123, 232, 216, 0.05), transparent 60%),
+      var(--bg-root);
+    min-height: 0;
+  }
+  .stage-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--bg-panel);
+    padding: 6px 12px;
+    border-radius: 9px;
+    border: 1px solid var(--border);
+  }
+  .canvas-shell {
+    position: relative;
+    width: 480px;
+    height: 480px;
+    border-radius: 14px;
+    box-shadow: 0 20px 55px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255,255,255,0.12);
+    overflow: hidden;
+    background: #0b0f19;
+    flex-shrink: 0;
+  }
+  .canvas-shell.round-mask::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    box-shadow: 0 0 0 999px rgba(0, 0, 0, 0.62);
+    border: 1.5px dashed rgba(123, 232, 216, 0.6);
+    pointer-events: none;
+  }
+  #editorCanvas {
+    width: 480px;
+    height: 480px;
+    display: block;
+    cursor: grab;
+  }
+  #editorCanvas:active { cursor: grabbing; }
+  #liveDeviceImg {
+    position: absolute;
+    inset: 0;
+    width: 480px;
+    height: 480px;
+    display: none;
+    object-fit: contain;
+  }
+
+  .telemetry-bar {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    padding: 7px 16px;
+    border-radius: 9px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text-sub);
+  }
+  .telemetry-bar b { color: var(--text-main); }
+
+  /* 右侧检查器表单 */
+  .section {
+    padding: 14px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .section-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--accent);
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .field-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field label { font-size: 11px; color: var(--text-sub); }
+  .input, select {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    color: var(--text-main);
+    border-radius: 6px;
+    padding: 6px 8px;
+    font-size: 12px;
+    outline: none;
+    width: 100%;
+  }
+  .input:focus, select:focus { border-color: var(--accent); }
+  input[type="color"] {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    height: 30px;
+    width: 100%;
+    padding: 2px;
+    cursor: pointer;
+  }
+  input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+  .switch-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 4px 0;
+  }
+
+  .toast {
+    position: fixed;
+    bottom: 22px;
+    right: 22px;
+    background: #132226;
+    color: var(--accent);
+    border: 1px solid var(--border-strong);
+    padding: 9px 16px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    opacity: 0;
+    transform: translateY(8px);
+    transition: all 0.2s ease;
+    pointer-events: none;
+    z-index: 100;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-logo">LC</div>
+    <div>
+      <div class="brand-title">LovingCoolRS Studio</div>
+    </div>
+    <div class="status-pill">
+      <span id="connDot" class="dot"></span>
+      <span id="connText">正在连接后台服务...</span>
+    </div>
+  </div>
+
+  <div class="preset-bar">
+    <span style="font-size:12px;color:var(--text-muted);">快速模板:</span>
+    <button class="btn sm" onclick="applyPreset('dashboard')">全能仪表盘</button>
+    <button class="btn sm" onclick="applyPreset('wallpaper_hud')">壁纸悬浮胶囊</button>
+    <button class="btn sm" onclick="applyPreset('dual_rings')">双环赛博核心</button>
+  </div>
+
+  <div class="topbar-actions">
+    <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text-sub);cursor:pointer;">
+      <input type="checkbox" id="liveSyncChk" checked /> 拖拽实时同步真机
+    </label>
+    <button class="btn primary" onclick="saveLayoutNow()">推送并保存配置</button>
+  </div>
+</header>
+
+<main class="workspace">
+  <!-- 左侧栏 -->
+  <aside class="panel panel-left">
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('layers', this)">图层组件</button>
+      <button class="tab-btn" onclick="switchTab('bg', this)">背景壁纸</button>
+      <button class="tab-btn" onclick="switchTab('vendor', this)">原厂主题库</button>
+    </div>
+
+    <!-- Tab 1: 图层与新建 -->
+    <div id="tab-layers" class="tab-pane active">
+      <div class="add-grid">
+        <button class="btn sm" onclick="addWidget('text')">+ 文本</button>
+        <button class="btn sm" onclick="addWidget('metric')">+ 传感器</button>
+        <button class="btn sm" onclick="addWidget('bar')">+ 进度条</button>
+        <button class="btn sm" onclick="addWidget('ring')">+ 圆环表</button>
+        <button class="btn sm" onclick="addWidget('card')">+ 底板卡</button>
+        <button class="btn sm" onclick="addWidget('clock')">+ 时钟</button>
+      </div>
+      <div style="font-size:11px;color:var(--text-muted);display:flex;justify-content:space-between;">
+        <span>图层顺序（越靠下显示越靠前）</span>
+        <span id="layerCountTxt">0 项</span>
+      </div>
+      <div id="layerList" class="layer-list"></div>
+    </div>
+
+    <!-- Tab 2: 背景与壁纸 -->
+    <div id="tab-bg" class="tab-pane">
+      <input type="file" id="bgFileInput" accept=".png,.jpg,.jpeg,.webp,.gif,.bmp,.mp4,.webm" style="display:none" onchange="handleFileUpload(this.files[0])" />
+      <div class="upload-drop" onclick="document.getElementById('bgFileInput').click()"
+           ondragover="event.preventDefault()"
+           ondrop="event.preventDefault(); if(event.dataTransfer.files[0]) handleFileUpload(event.dataTransfer.files[0]);">
+        <div style="font-weight:700;color:var(--accent);margin-bottom:5px;">点击选择 或 拖入图片 / GIF / MP4</div>
+        <div style="font-size:11px;color:var(--text-sub);">支持 PNG / JPG / WebP / GIF 动态图<br/>MP4 短视频将自动离线抽取为 24-bit 真彩动态帧</div>
+      </div>
+
+      <div class="bg-preview-box" id="bgPreviewBox">
+        <span style="color:var(--text-muted);font-size:12px;">当前使用纯色微光底板</span>
+      </div>
+
+      <button class="btn danger" onclick="clearBackground()">清除背景图（恢复纯色底板）</button>
+
+      <div class="field-row" style="margin-top:6px;">
+        <div class="field">
+          <label>纯色底板颜色</label>
+          <input type="color" id="bgColorInput" value="#0b0f19" onchange="updateCanvasColors()" />
+        </div>
+        <div class="field">
+          <label>背景微光氛围</label>
+          <select id="showGlowSelect" onchange="updateCanvasColors()">
+            <option value="true">开启双色柔光</option>
+            <option value="false">关闭（纯色）</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab 3: 原厂主题库 -->
+    <div id="tab-vendor" class="tab-pane">
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <label style="font-size:11px;color:var(--text-sub);display:flex;align-items:center;gap:5px;cursor:pointer;">
+          <input type="checkbox" id="convertVideoChk" checked /> 动态视频转为 24-bit 真彩动画
+        </label>
+        <button class="btn sm" onclick="loadVendorThemes()">刷新列表</button>
+      </div>
+      <div id="vendorList" style="display:flex;flex-direction:column;gap:10px;">
+        <div style="color:var(--text-muted);font-size:12px;">正在扫描原厂主题...</div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- 中央 480x480 交互舞台 -->
+  <section class="stage-area">
+    <div class="stage-toolbar">
+      <button id="modeEditBtn" class="btn sm active" onclick="setPreviewMode('edit')">交互拖拽画布</button>
+      <button id="modeTrueBtn" class="btn sm" onclick="setPreviewMode('true')">真机输出帧核对</button>
+      <span style="color:var(--border);">|</span>
+      <label style="font-size:12px;color:var(--text-sub);display:flex;align-items:center;gap:5px;cursor:pointer;">
+        吸附:
+        <select id="snapSelect" style="width:66px;padding:2px 4px;">
+          <option value="1">1 px</option>
+          <option value="5">5 px</option>
+          <option value="10">10 px</option>
+        </select>
+      </label>
+      <label style="font-size:12px;color:var(--text-sub);display:flex;align-items:center;gap:5px;cursor:pointer;">
+        <input type="checkbox" id="roundMaskChk" onchange="document.getElementById('canvasShell').classList.toggle('round-mask', this.checked)" />
+        圆屏遮罩参考
+      </label>
+    </div>
+
+    <div id="canvasShell" class="canvas-shell">
+      <canvas id="editorCanvas" width="480" height="480"></canvas>
+      <img id="liveDeviceImg" alt="真机渲染帧" />
+    </div>
+
+    <div class="telemetry-bar">
+      <span>CPU <b id="telCpu">--%</b></span>
+      <span>GPU <b id="telGpu">--°C / --%</b></span>
+      <span>RAM <b id="telRam">--%</b></span>
+      <span>NET <b id="telNet">↓0 ↑0 KB/s</b></span>
+      <span style="color:var(--text-muted);">提示: 方向键可 1px 微调选中控件，关窗后 0 界面内存</span>
+    </div>
+  </section>
+
+  <!-- 右侧属性与硬件控制栏 -->
+  <aside class="panel panel-right">
+    <!-- 选中图层属性 -->
+    <div class="section" id="inspectorSection">
+      <div class="section-title">
+        <span>图层属性编辑</span>
+        <span id="inspKindBadge" class="badge">未选中</span>
+      </div>
+      <div id="inspectorEmpty" style="color:var(--text-muted);font-size:12px;padding:10px 0;">
+        在中间 480×480 画布或左侧列表中点击任意元素即可拖拽位置与调整样式。
+      </div>
+
+      <div id="inspectorForm" style="display:none;flex-direction:column;gap:9px;">
+        <div class="field">
+          <label>图层名称</label>
+          <input class="input" id="propName" oninput="onPropChange()" />
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label>X 坐标</label>
+            <input type="number" class="input" id="propX" oninput="onPropChange()" />
+          </div>
+          <div class="field">
+            <label>Y 坐标</label>
+            <input type="number" class="input" id="propY" oninput="onPropChange()" />
+          </div>
+        </div>
+
+        <div class="field-row" id="rowSize">
+          <div class="field">
+            <label>宽度 W</label>
+            <input type="number" class="input" id="propW" oninput="onPropChange()" />
+          </div>
+          <div class="field">
+            <label>高度 H</label>
+            <input type="number" class="input" id="propH" oninput="onPropChange()" />
+          </div>
+        </div>
+
+        <div class="field-row" id="rowRadiusStroke">
+          <div class="field">
+            <label id="lblRadius">圆角 / 半径</label>
+            <input type="number" class="input" id="propRadius" oninput="onPropChange()" />
+          </div>
+          <div class="field" id="colStroke">
+            <label>圆环线宽</label>
+            <input type="number" class="input" id="propStroke" oninput="onPropChange()" />
+          </div>
+        </div>
+
+        <div class="field" id="rowText">
+          <label>显示文本</label>
+          <input class="input" id="propText" oninput="onPropChange()" />
+        </div>
+
+        <div class="field" id="rowSource">
+          <label>绑定硬件传感器 / 时钟源</label>
+          <select id="propSource" onchange="onPropChange()">
+            <option value="cpu_usage">CPU 占用率 (%)</option>
+            <option value="cpu_freq">CPU 频率 (MHz)</option>
+            <option value="cpu_temp">CPU 温度 (°C)</option>
+            <option value="gpu_temp">GPU 核心温度 (°C)</option>
+            <option value="gpu_usage">GPU 占用率 (%)</option>
+            <option value="gpu_power">GPU 实时功耗 (W)</option>
+            <option value="gpu_mem_used">GPU 已用显存 (MB)</option>
+            <option value="gpu_mem_usage">GPU 显存占用率 (%)</option>
+            <option value="mem_usage">内存占用率 (%)</option>
+            <option value="mem_used">已用内存 (GB)</option>
+            <option value="mem_pair">内存容量对 (已用 / 总量 GB)</option>
+            <option value="disk_usage">磁盘总占用率 (%)</option>
+            <option value="net_down">网络下行速率 (KB/s)</option>
+            <option value="net_up">网络上行速率 (KB/s)</option>
+            <option value="clock_hms">实时时间 (HH:MM:SS)</option>
+            <option value="clock_hm">实时时间 (HH:MM)</option>
+            <option value="date_md">当前日期 (MM/DD)</option>
+            <option value="date_ymd">完整日期 (YYYY-MM-DD)</option>
+          </select>
+        </div>
+
+        <div class="field-row" id="rowAffix">
+          <div class="field">
+            <label>前缀文本 (如 GPU )</label>
+            <input class="input" id="propPrefix" oninput="onPropChange()" />
+          </div>
+          <div class="field">
+            <label>后缀单位 (如 °C / %)</label>
+            <input class="input" id="propSuffix" oninput="onPropChange()" />
+          </div>
+        </div>
+
+        <div class="field-row" id="rowFont">
+          <div class="field">
+            <label>字号大小 (px)</label>
+            <input type="number" class="input" id="propFontSize" min="8" max="150" oninput="onPropChange()" />
+          </div>
+          <div class="field">
+            <label>文字对齐基准</label>
+            <select id="propAlign" onchange="onPropChange()">
+              <option value="left">左对齐</option>
+              <option value="center">居中对齐</option>
+              <option value="right">右对齐</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field-row" id="rowDecimalsMax">
+          <div class="field" id="colDecimals">
+            <label>小数位数</label>
+            <select id="propDecimals" onchange="onPropChange()">
+              <option value="0">整数 (0)</option>
+              <option value="1">1 位小数</option>
+              <option value="2">2 位小数</option>
+            </select>
+          </div>
+          <div class="field" id="colMaxVal">
+            <label>满量程最大值</label>
+            <input type="number" class="input" id="propMaxVal" oninput="onPropChange()" />
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label>主颜色</label>
+            <input type="color" id="propColor" oninput="onPropChange()" />
+          </div>
+          <div class="field">
+            <label>不透明度: <span id="lblAlpha">100%</span></label>
+            <input type="range" id="propAlpha" min="0" max="255" oninput="onPropChange()" />
+          </div>
+        </div>
+
+        <div class="field-row" id="rowBgColor">
+          <div class="field">
+            <label>轨道底色</label>
+            <input type="color" id="propBgColor" oninput="onPropChange()" />
+          </div>
+          <div class="field">
+            <label>轨道透明度: <span id="lblBgAlpha">15%</span></label>
+            <input type="range" id="propBgAlpha" min="0" max="255" oninput="onPropChange()" />
+          </div>
+        </div>
+
+        <div class="field-row" style="margin-top:4px;">
+          <button class="btn sm" onclick="duplicateSelected()">复制图层</button>
+          <button class="btn sm danger" onclick="deleteSelected()">删除图层</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 硬件与系统控制 -->
+    <div class="section">
+      <div class="section-title"><span>硬件与系统设置</span></div>
+
+      <div class="field">
+        <label style="display:flex;justify-content:space-between;">
+          <span>屏幕背光亮度</span>
+          <b id="lblBrightness" style="color:var(--accent);font-family:var(--mono);">100%</b>
+        </label>
+        <input type="range" id="devBrightness" min="0" max="100" value="100"
+               oninput="document.getElementById('lblBrightness').textContent = this.value + '%'"
+               onchange="updateDeviceSetting({ brightness: parseInt(this.value, 10) })" />
+      </div>
+
+      <div class="field-row">
+        <div class="field">
+          <label>画面物理旋转</label>
+          <select id="devRotate" onchange="updateDeviceSetting({ rotate: parseInt(this.value, 10) })">
+            <option value="0">0° (默认正向)</option>
+            <option value="90">90°</option>
+            <option value="180">180°</option>
+            <option value="270">270°</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>刷新帧间隔</label>
+          <select id="devInterval" onchange="updateDeviceSetting({ frame_interval_ms: parseInt(this.value, 10) })">
+            <option value="100">100 ms (10 FPS 动图)</option>
+            <option value="250">250 ms (4 FPS)</option>
+            <option value="500">500 ms (2 FPS)</option>
+            <option value="1000">1000 ms (极低占用)</option>
+            <option value="2000">2000 ms (省电静默)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="switch-row">
+        <span>开机自动静默启动</span>
+        <input type="checkbox" id="devAutostart" onchange="updateDeviceSetting({ autostart: this.checked })" />
+      </div>
+
+      <div class="switch-row">
+        <span>暂停向副屏推流</span>
+        <input type="checkbox" id="devPaused" onchange="updateDeviceSetting({ paused: this.checked })" />
+      </div>
+
+      <button class="btn sm danger" style="margin-top:4px;" onclick="if(confirm('确定重启副屏硬件控制器？')) updateDeviceSetting({ restart: true })">
+        重启副屏控制器
+      </button>
+    </div>
+  </aside>
+</main>
+
+<div id="toast" class="toast">已保存并同步到副屏</div>
+
+<script>
+  let state = {
+    config: null,
+    layout: { width: 480, height: 480, bg_color: [11,15,25], accent_color: [147,239,220], show_glow: true, background: '', widgets: [] },
+    sensors: {},
+    device: {}
+  };
+  let selectedId = null;
+  let previewMode = 'edit'; // 'edit' | 'true'
+  let bgImageObj = null;
+  let bgImagePathLoaded = '';
+  let dragCtx = null;
+  let syncTimer = null;
+
+  const canvas = document.getElementById('editorCanvas');
+  const ctx = canvas.getContext('2d');
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(t._tid);
+    t._tid = setTimeout(() => t.classList.remove('show'), 2000);
+  }
+
+  function switchTab(name, btn) {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('tab-' + name).classList.add('active');
+    if (name === 'vendor') loadVendorThemes();
+  }
+
+  function setPreviewMode(mode) {
+    previewMode = mode;
+    document.getElementById('modeEditBtn').classList.toggle('active', mode === 'edit');
+    document.getElementById('modeTrueBtn').classList.toggle('active', mode === 'true');
+    const liveImg = document.getElementById('liveDeviceImg');
+    if (mode === 'true') {
+      liveImg.style.display = 'block';
+      refreshTrueJpeg();
+    } else {
+      liveImg.style.display = 'none';
+      drawCanvas();
+    }
+  }
+
+  function refreshTrueJpeg() {
+    if (previewMode !== 'true') return;
+    document.getElementById('liveDeviceImg').src = '/api/preview.jpg?t=' + Date.now();
+  }
+
+  function rgbToHex(arr) {
+    return '#' + [arr[0]||0, arr[1]||0, arr[2]||0].map(v => v.toString(16).padStart(2, '0')).join('');
+  }
+  function hexToRgb(hex) {
+    const n = parseInt(hex.replace('#',''), 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  }
+  function rgbaCss(c) {
+    return `rgba(${c[0]},${c[1]},${c[2]},${((c[3] ?? 255)/255).toFixed(3)})`;
+  }
+
+  function evaluateMetric(source, decimals = 0) {
+    const s = state.sensors || {};
+    const fmt = (v) => (v == null || isNaN(v)) ? '--' : Number(v).toFixed(decimals);
+    const now = new Date();
+    const pad = (n) => String(n).padStart(2, '0');
+    switch (source) {
+      case 'cpu_usage': return [fmt(s.cpu_usage ?? 0), s.cpu_usage ?? 0];
+      case 'cpu_temp': return [s.cpu_temp != null ? fmt(s.cpu_temp) : '--', s.cpu_temp ?? 0];
+      case 'cpu_freq': return [String(s.cpu_freq_mhz ?? 0), s.cpu_freq_mhz ?? 0];
+      case 'gpu_temp': return [s.gpu_temp != null ? fmt(s.gpu_temp) : '--', s.gpu_temp ?? 0];
+      case 'gpu_usage': return [s.gpu_usage != null ? fmt(s.gpu_usage) : '--', s.gpu_usage ?? 0];
+      case 'gpu_power': return [s.gpu_power_w != null ? fmt(s.gpu_power_w) : '--', s.gpu_power_w ?? 0];
+      case 'gpu_mem_used': return [s.gpu_mem_used_mb != null ? String(s.gpu_mem_used_mb) : '--', s.gpu_mem_used_mb ?? 0];
+      case 'gpu_mem_usage': {
+        const pct = (s.gpu_mem_used_mb && s.gpu_mem_total_mb) ? (s.gpu_mem_used_mb / s.gpu_mem_total_mb * 100) : 0;
+        return [fmt(pct), pct];
+      }
+      case 'mem_usage': return [fmt(s.mem_usage ?? 0), s.mem_usage ?? 0];
+      case 'mem_used': return [Number(s.mem_used_gb ?? 0).toFixed(Math.max(1, decimals)), s.mem_usage ?? 0];
+      case 'mem_pair': return [`${Number(s.mem_used_gb||0).toFixed(1)} / ${Number(s.mem_total_gb||0).toFixed(1)} GB`, s.mem_usage ?? 0];
+      case 'disk_usage': return [fmt(s.disk_usage ?? 0), s.disk_usage ?? 0];
+      case 'net_down': return [fmt(s.net_down_kbps ?? 0), s.net_down_kbps ?? 0];
+      case 'net_up': return [fmt(s.net_up_kbps ?? 0), s.net_up_kbps ?? 0];
+      case 'clock_hms': return [`${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`, 0];
+      case 'clock_hm': return [`${pad(now.getHours())}:${pad(now.getMinutes())}`, 0];
+      case 'date_md': return [`${pad(now.getMonth()+1)}/${pad(now.getDate())}`, 0];
+      case 'date_ymd': return [`${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())}`, 0];
+      default: return ['--', 0];
+    }
+  }
+
+  function syncBackgroundPreview() {
+    const bgPath = (state.layout.background || '').trim();
+    document.getElementById('bgColorInput').value = rgbToHex(state.layout.bg_color || [11,15,25]);
+    document.getElementById('showGlowSelect').value = String(!!state.layout.show_glow);
+
+    const box = document.getElementById('bgPreviewBox');
+    if (!bgPath) {
+      bgImageObj = null;
+      bgImagePathLoaded = '';
+      box.innerHTML = '<span style="color:var(--text-muted);font-size:12px;">当前使用纯色微光底板</span>';
+      drawCanvas();
+      return;
+    }
+    if (bgPath !== bgImagePathLoaded) {
+      bgImagePathLoaded = bgPath;
+      const url = '/api/image?path=' + encodeURIComponent(bgPath) + '&t=' + Date.now();
+      box.innerHTML = `<img src="${url}" alt="背景预览" />`;
+      const img = new Image();
+      img.onload = () => { bgImageObj = img; drawCanvas(); };
+      img.src = url;
+    }
+  }
+
+  function roundRectPath(c, x, y, w, h, r) {
+    const rad = Math.max(0, Math.min(r, w / 2, h / 2));
+    c.beginPath();
+    c.moveTo(x + rad, y);
+    c.lineTo(x + w - rad, y);
+    c.quadraticCurveTo(x + w, y, x + w, y + rad);
+    c.lineTo(x + w, y + h - rad);
+    c.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+    c.lineTo(x + rad, y + h);
+    c.quadraticCurveTo(x, y + h, x, y + h - rad);
+    c.lineTo(x, y + rad);
+    c.quadraticCurveTo(x, y, x + rad, y);
+    c.closePath();
+  }
+
+  function getWidgetBounds(w) {
+    if (w.kind === 'card' || w.kind === 'bar') {
+      return { x: w.x, y: w.y, w: Math.max(8, w.w), h: Math.max(6, w.h) };
+    }
+    if (w.kind === 'ring') {
+      const r = Math.max(8, w.radius) + (w.stroke || 4);
+      return { x: w.x - r, y: w.y - r, w: r * 2, h: r * 2 };
+    }
+    const label = w.kind === 'text'
+      ? (w.text || '')
+      : `${w.prefix || ''}${evaluateMetric(w.source, w.decimals)[0]}${w.suffix || ''}`;
+    ctx.font = `600 ${w.font_size || 20}px "Segoe UI", "Microsoft YaHei UI", sans-serif`;
+    const tw = Math.max(18, ctx.measureText(label).width);
+    const th = (w.font_size || 20) * 1.15;
+    let bx = w.x;
+    if (w.align === 'center') bx = w.x - tw / 2;
+    else if (w.align === 'right') bx = w.x - tw;
+    return { x: bx, y: w.y, w: tw, h: th };
+  }
+
+  function drawCanvas() {
+    const W = canvas.width, H = canvas.height;
+    ctx.clearRect(0, 0, W, H);
+
+    // 1. 背景
+    if (bgImageObj) {
+      const ir = bgImageObj.width / bgImageObj.height;
+      const cr = W / H;
+      let dw = W, dh = H, dx = 0, dy = 0;
+      if (ir > cr) { dw = H * ir; dx = (W - dw) / 2; }
+      else { dh = W / ir; dy = (H - dh) / 2; }
+      ctx.drawImage(bgImageObj, dx, dy, dw, dh);
+    } else {
+      const bc = state.layout.bg_color || [11, 15, 25];
+      ctx.fillStyle = `rgb(${bc[0]},${bc[1]},${bc[2]})`;
+      ctx.fillRect(0, 0, W, H);
+      if (state.layout.show_glow) {
+        const ac = state.layout.accent_color || [147, 239, 220];
+        const g1 = ctx.createRadialGradient(W*0.22, H*0.25, 4, W*0.22, H*0.25, W*0.42);
+        g1.addColorStop(0, `rgba(${ac[0]},${ac[1]},${ac[2]},0.11)`);
+        g1.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g1;
+        ctx.fillRect(0, 0, W, H);
+
+        const g2 = ctx.createRadialGradient(W*0.82, H*0.78, 4, W*0.82, H*0.78, W*0.38);
+        g2.addColorStop(0, 'rgba(119,92,230,0.10)');
+        g2.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g2;
+        ctx.fillRect(0, 0, W, H);
+      }
+    }
+
+    // 2. 绘制所有可见图层
+    for (const w of state.layout.widgets) {
+      if (!w.visible) continue;
+      if (w.kind === 'card') {
+        roundRectPath(ctx, w.x, w.y, Math.max(1, w.w), Math.max(1, w.h), w.radius || 0);
+        ctx.fillStyle = rgbaCss(w.color);
+        ctx.fill();
+      } else if (w.kind === 'bar') {
+        const bw = Math.max(2, w.w), bh = Math.max(2, w.h);
+        roundRectPath(ctx, w.x, w.y, bw, bh, w.radius || 0);
+        ctx.fillStyle = rgbaCss(w.bg_color);
+        ctx.fill();
+        const [, val] = evaluateMetric(w.source, w.decimals);
+        const pct = Math.max(0, Math.min(1, val / (w.max_value || 100)));
+        if (bh > bw) {
+          const fh = bh * pct;
+          if (fh > 1.5) {
+            roundRectPath(ctx, w.x, w.y + (bh - fh), bw, fh, w.radius || 0);
+            ctx.fillStyle = rgbaCss(w.color);
+            ctx.fill();
+          }
+        } else if (bw * pct > 1.5) {
+          roundRectPath(ctx, w.x, w.y, bw * pct, bh, w.radius || 0);
+          ctx.fillStyle = rgbaCss(w.color);
+          ctx.fill();
+        }
+      } else if (w.kind === 'ring') {
+        const r = Math.max(6, w.radius || 24);
+        const sw = Math.max(1.5, w.stroke || 4);
+        ctx.lineWidth = sw;
+        ctx.lineCap = 'round';
+        if ((w.bg_color?.[3] ?? 0) > 0) {
+          ctx.beginPath();
+          ctx.arc(w.x, w.y, r, 0, Math.PI * 2);
+          ctx.strokeStyle = rgbaCss(w.bg_color);
+          ctx.stroke();
+        }
+        const [, val] = evaluateMetric(w.source, w.decimals);
+        const pct = Math.max(0, Math.min(1, val / (w.max_value || 100)));
+        if (pct > 0.008) {
+          ctx.beginPath();
+          ctx.arc(w.x, w.y, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * pct);
+          ctx.strokeStyle = rgbaCss(w.color);
+          ctx.stroke();
+        }
+      } else if (w.kind === 'text' || w.kind === 'metric') {
+        const txt = w.kind === 'text'
+          ? (w.text || '')
+          : `${w.prefix || ''}${evaluateMetric(w.source, w.decimals)[0]}${w.suffix || ''}`;
+        const fs = w.font_size || 20;
+        ctx.font = `600 ${fs}px "Segoe UI", "Microsoft YaHei UI", sans-serif`;
+        ctx.fillStyle = rgbaCss(w.color);
+        ctx.textBaseline = 'top';
+        ctx.textAlign = w.align || 'left';
+        ctx.fillText(txt, w.x, w.y);
+        ctx.textAlign = 'left';
+      }
+    }
+
+    // 3. 选中高亮边框
+    const sel = state.layout.widgets.find(x => x.id === selectedId);
+    if (sel && sel.visible) {
+      const b = getWidgetBounds(sel);
+      ctx.save();
+      ctx.strokeStyle = '#7be8d8';
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([4, 3]);
+      ctx.strokeRect(b.x - 3, b.y - 3, b.w + 6, b.h + 6);
+      ctx.setLineDash([]);
+      // 角落小锚点
+      ctx.fillStyle = '#7be8d8';
+      ctx.fillRect(b.x - 5, b.y - 5, 5, 5);
+      ctx.fillRect(b.x + b.w, b.y + b.h, 5, 5);
+      ctx.restore();
+    }
+  }
+
+  // 画布鼠标拖拽交互
+  canvas.addEventListener('mousedown', (e) => {
+    const rect = canvas.getBoundingClientRect();
+    const mx = (e.clientX - rect.left) * (canvas.width / rect.width);
+    const my = (e.clientY - rect.top) * (canvas.height / rect.height);
+
+    // 从顶层往下拾取
+    let hit = null;
+    for (let i = state.layout.widgets.length - 1; i >= 0; i--) {
+      const w = state.layout.widgets[i];
+      if (!w.visible) continue;
+      const b = getWidgetBounds(w);
+      if (mx >= b.x - 4 && mx <= b.x + b.w + 4 && my >= b.y - 4 && my <= b.y + b.h + 4) {
+        hit = w;
+        break;
+      }
+    }
+
+    if (hit) {
+      selectWidget(hit.id);
+      dragCtx = { id: hit.id, startMx: mx, startMy: my, origX: hit.x, origY: hit.y };
+    } else {
+      selectWidget(null);
+    }
+  });
+
+  window.addEventListener('mousemove', (e) => {
+    if (!dragCtx) return;
+    const rect = canvas.getBoundingClientRect();
+    const mx = (e.clientX - rect.left) * (canvas.width / rect.width);
+    const my = (e.clientY - rect.top) * (canvas.height / rect.height);
+    const snap = parseInt(document.getElementById('snapSelect').value, 10) || 1;
+    const w = state.layout.widgets.find(x => x.id === dragCtx.id);
+    if (!w) return;
+    w.x = Math.round((dragCtx.origX + (mx - dragCtx.startMx)) / snap) * snap;
+    w.y = Math.round((dragCtx.origY + (my - dragCtx.startMy)) / snap) * snap;
+    document.getElementById('propX').value = w.x;
+    document.getElementById('propY').value = w.y;
+    drawCanvas();
+    scheduleLiveSync(false);
+  });
+
+  window.addEventListener('mouseup', () => {
+    if (dragCtx) {
+      dragCtx = null;
+      scheduleLiveSync(false);
+    }
+  });
+
+  // 键盘方向键精准微调
+  window.addEventListener('keydown', (e) => {
+    if (['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement?.tagName)) return;
+    const w = state.layout.widgets.find(x => x.id === selectedId);
+    if (!w) return;
+    const step = e.shiftKey ? 10 : 1;
+    if (e.key === 'ArrowLeft') { w.x -= step; e.preventDefault(); }
+    else if (e.key === 'ArrowRight') { w.x += step; e.preventDefault(); }
+    else if (e.key === 'ArrowUp') { w.y -= step; e.preventDefault(); }
+    else if (e.key === 'ArrowDown') { w.y += step; e.preventDefault(); }
+    else if (e.key === 'Delete') { deleteSelected(); e.preventDefault(); return; }
+    else return;
+    populateInspector();
+    drawCanvas();
+    scheduleLiveSync(false);
+  });
+
+  function renderLayerList() {
+    const container = document.getElementById('layerList');
+    document.getElementById('layerCountTxt').textContent = `${state.layout.widgets.length} 项`;
+    container.innerHTML = '';
+    state.layout.widgets.forEach((w, idx) => {
+      const div = document.createElement('div');
+      div.className = 'layer-item' + (w.id === selectedId ? ' selected' : '') + (!w.visible ? ' hidden-layer' : '');
+      div.onclick = () => selectWidget(w.id);
+      div.innerHTML = `
+        <div class="layer-meta">
+          <span class="badge">${w.kind}</span>
+          <span class="layer-name">${escapeHtml(w.name || w.id)}</span>
+        </div>
+        <div class="layer-ops" onclick="event.stopPropagation()">
+          <button class="icon-btn" title="显示/隐藏" onclick="toggleLayerVis('${w.id}')">${w.visible ? '👁' : '🚫'}</button>
+          <button class="icon-btn" title="上移" onclick="moveLayer(${idx}, -1)">↑</button>
+          <button class="icon-btn" title="下移" onclick="moveLayer(${idx}, 1)">↓</button>
+        </div>
+      `;
+      container.appendChild(div);
+    });
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
+  function selectWidget(id) {
+    selectedId = id;
+    renderLayerList();
+    populateInspector();
+    drawCanvas();
+  }
+
+  function populateInspector() {
+    const w = state.layout.widgets.find(x => x.id === selectedId);
+    const empty = document.getElementById('inspectorEmpty');
+    const form = document.getElementById('inspectorForm');
+    const badge = document.getElementById('inspKindBadge');
+
+    if (!w) {
+      empty.style.display = 'block';
+      form.style.display = 'none';
+      badge.textContent = '未选中';
+      return;
+    }
+    empty.style.display = 'none';
+    form.style.display = 'flex';
+    badge.textContent = w.kind;
+
+    document.getElementById('propName').value = w.name || '';
+    document.getElementById('propX').value = Math.round(w.x);
+    document.getElementById('propY').value = Math.round(w.y);
+    document.getElementById('propW').value = Math.round(w.w || 100);
+    document.getElementById('propH').value = Math.round(w.h || 20);
+    document.getElementById('propRadius').value = Math.round(w.radius || 0);
+    document.getElementById('propStroke').value = Math.round(w.stroke || 4);
+    document.getElementById('propText').value = w.text || '';
+    document.getElementById('propSource').value = w.source || 'gpu_temp';
+    document.getElementById('propPrefix').value = w.prefix || '';
+    document.getElementById('propSuffix').value = w.suffix || '';
+    document.getElementById('propFontSize').value = Math.round(w.font_size || 22);
+    document.getElementById('propAlign').value = w.align || 'left';
+    document.getElementById('propDecimals').value = String(w.decimals || 0);
+    document.getElementById('propMaxVal').value = w.max_value || 100;
+
+    document.getElementById('propColor').value = rgbToHex(w.color || [255,255,255,255]);
+    document.getElementById('propAlpha').value = w.color?.[3] ?? 255;
+    document.getElementById('lblAlpha').textContent = Math.round(((w.color?.[3] ?? 255) / 255) * 100) + '%';
+
+    document.getElementById('propBgColor').value = rgbToHex(w.bg_color || [255,255,255,35]);
+    document.getElementById('propBgAlpha').value = w.bg_color?.[3] ?? 35;
+    document.getElementById('lblBgAlpha').textContent = Math.round(((w.bg_color?.[3] ?? 35) / 255) * 100) + '%';
+
+    const isCardOrBar = w.kind === 'card' || w.kind === 'bar';
+    const isRing = w.kind === 'ring';
+    const isText = w.kind === 'text';
+    const isMetric = w.kind === 'metric';
+
+    document.getElementById('rowSize').style.display = isCardOrBar ? 'grid' : 'none';
+    document.getElementById('rowRadiusStroke').style.display = (isCardOrBar || isRing) ? 'grid' : 'none';
+    document.getElementById('lblRadius').textContent = isRing ? '圆环半径 R' : '圆角半径 R';
+    document.getElementById('colStroke').style.display = isRing ? 'flex' : 'none';
+    document.getElementById('rowText').style.display = isText ? 'flex' : 'none';
+    document.getElementById('rowSource').style.display = (isMetric || w.kind === 'bar' || isRing) ? 'flex' : 'none';
+    document.getElementById('rowAffix').style.display = isMetric ? 'grid' : 'none';
+    document.getElementById('rowFont').style.display = (isText || isMetric) ? 'grid' : 'none';
+    document.getElementById('rowDecimalsMax').style.display = (isMetric || w.kind === 'bar' || isRing) ? 'grid' : 'none';
+    document.getElementById('colDecimals').style.display = isMetric ? 'flex' : 'none';
+    document.getElementById('colMaxVal').style.display = (w.kind === 'bar' || isRing) ? 'flex' : 'none';
+    document.getElementById('rowBgColor').style.display = (w.kind === 'bar' || isRing) ? 'grid' : 'none';
+  }
+
+  function onPropChange() {
+    const w = state.layout.widgets.find(x => x.id === selectedId);
+    if (!w) return;
+    w.name = document.getElementById('propName').value;
+    w.x = parseFloat(document.getElementById('propX').value) || 0;
+    w.y = parseFloat(document.getElementById('propY').value) || 0;
+    w.w = parseFloat(document.getElementById('propW').value) || 10;
+    w.h = parseFloat(document.getElementById('propH').value) || 10;
+    w.radius = parseFloat(document.getElementById('propRadius').value) || 0;
+    w.stroke = parseFloat(document.getElementById('propStroke').value) || 4;
+    w.text = document.getElementById('propText').value;
+    w.source = document.getElementById('propSource').value;
+    w.prefix = document.getElementById('propPrefix').value;
+    w.suffix = document.getElementById('propSuffix').value;
+    w.font_size = parseFloat(document.getElementById('propFontSize').value) || 18;
+    w.align = document.getElementById('propAlign').value;
+    w.decimals = parseInt(document.getElementById('propDecimals').value, 10) || 0;
+    w.max_value = parseFloat(document.getElementById('propMaxVal').value) || 100;
+
+    const rgb = hexToRgb(document.getElementById('propColor').value);
+    const alpha = parseInt(document.getElementById('propAlpha').value, 10);
+    w.color = [rgb[0], rgb[1], rgb[2], alpha];
+    document.getElementById('lblAlpha').textContent = Math.round((alpha / 255) * 100) + '%';
+
+    const brgb = hexToRgb(document.getElementById('propBgColor').value);
+    const balpha = parseInt(document.getElementById('propBgAlpha').value, 10);
+    w.bg_color = [brgb[0], brgb[1], brgb[2], balpha];
+    document.getElementById('lblBgAlpha').textContent = Math.round((balpha / 255) * 100) + '%';
+
+    renderLayerList();
+    drawCanvas();
+    scheduleLiveSync(false);
+  }
+
+  function addWidget(type) {
+    const id = 'w_' + Date.now().toString(36);
+    let w = {
+      id, visible: true, x: 140, y: 200, w: 180, h: 24, radius: 10, stroke: 6,
+      font_size: 28, align: 'left', color: [255,255,255,255], bg_color: [255,255,255,40],
+      text: 'CUSTOM', source: 'gpu_temp', prefix: '', suffix: '', decimals: 0, max_value: 100
+    };
+    if (type === 'text') {
+      Object.assign(w, { kind: 'text', name: '自定义文本', text: 'LOVINGCOOL', font_size: 28 });
+    } else if (type === 'metric') {
+      Object.assign(w, { kind: 'metric', name: 'GPU 温度', source: 'gpu_temp', suffix: '°C', font_size: 36, color: [123,232,216,255] });
+    } else if (type === 'clock') {
+      Object.assign(w, { kind: 'metric', name: '实时时钟', source: 'clock_hms', font_size: 40, align: 'center', x: 240, y: 60 });
+    } else if (type === 'bar') {
+      Object.assign(w, { kind: 'bar', name: '进度条', source: 'cpu_usage', x: 120, y: 230, w: 240, h: 12, radius: 6, color: [123,232,216,240] });
+    } else if (type === 'ring') {
+      Object.assign(w, { kind: 'ring', name: '圆环仪表', source: 'cpu_temp', x: 240, y: 240, radius: 64, stroke: 8, color: [122,168,255,245] });
+    } else if (type === 'card') {
+      Object.assign(w, { kind: 'card', name: '半透明底板', x: 40, y: 140, w: 400, h: 160, radius: 20, color: [18,25,38,195] });
+    }
+    state.layout.widgets.push(w);
+    selectWidget(id);
+    scheduleLiveSync(false);
+  }
+
+  function toggleLayerVis(id) {
+    const w = state.layout.widgets.find(x => x.id === id);
+    if (w) { w.visible = !w.visible; renderLayerList(); drawCanvas(); scheduleLiveSync(false); }
+  }
+
+  function moveLayer(idx, dir) {
+    const target = idx + dir;
+    const arr = state.layout.widgets;
+    if (target < 0 || target >= arr.length) return;
+    [arr[idx], arr[target]] = [arr[target], arr[idx]];
+    renderLayerList();
+    drawCanvas();
+    scheduleLiveSync(false);
+  }
+
+  function duplicateSelected() {
+    const w = state.layout.widgets.find(x => x.id === selectedId);
+    if (!w) return;
+    const copy = JSON.parse(JSON.stringify(w));
+    copy.id = 'w_' + Date.now().toString(36);
+    copy.name = (copy.name || '图层') + ' 副本';
+    copy.x += 16;
+    copy.y += 16;
+    state.layout.widgets.push(copy);
+    selectWidget(copy.id);
+    scheduleLiveSync(false);
+  }
+
+  function deleteSelected() {
+    if (!selectedId) return;
+    state.layout.widgets = state.layout.widgets.filter(x => x.id !== selectedId);
+    selectWidget(null);
+    scheduleLiveSync(false);
+  }
+
+  function updateCanvasColors() {
+    state.layout.bg_color = hexToRgb(document.getElementById('bgColorInput').value);
+    state.layout.show_glow = document.getElementById('showGlowSelect').value === 'true';
+    drawCanvas();
+    scheduleLiveSync(false);
+  }
+
+  function clearBackground() {
+    state.layout.background = '';
+    state.layout.show_glow = true;
+    syncBackgroundPreview();
+    scheduleLiveSync(true);
+    showToast('已恢复纯色微光背景');
+  }
+
+  async function handleFileUpload(file) {
+    if (!file) return;
+    showToast('正在处理并上传壁纸...');
+    try {
+      const res = await fetch('/api/upload?name=' + encodeURIComponent(file.name), {
+        method: 'POST',
+        body: file
+      });
+      const data = await res.json();
+      if (!res.ok || data.error) {
+        alert('上传失败: ' + (data.error || res.status));
+        return;
+      }
+      await fetchFullState();
+      showToast(data.is_gif ? '动态背景已加载并切至 10FPS' : '高清壁纸已应用到副屏');
+    } catch (err) {
+      alert('上传请求异常: ' + err);
+    }
+  }
+
+  function scheduleLiveSync(saveToDisk = false) {
+    if (!saveToDisk && !document.getElementById('liveSyncChk').checked) return;
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(() => pushLayout(saveToDisk), saveToDisk ? 10 : 90);
+  }
+
+  async function pushLayout(saveToDisk) {
+    try {
+      await fetch('/api/layout?save=' + (saveToDisk ? '1' : '0'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(state.layout)
+      });
+      if (previewMode === 'true') setTimeout(refreshTrueJpeg, 80);
+      if (saveToDisk) showToast('配置与画布布局已持久化保存');
+    } catch (e) {
+      console.error(e);
+    }
+  }
+
+  function saveLayoutNow() {
+    pushLayout(true);
+  }
+
+  async function applyPreset(name) {
+    const keepBg = !!(state.layout.background && name !== 'dashboard');
+    const res = await fetch('/api/preset', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, keep_background: keepBg })
+    });
+    const data = await res.json();
+    if (data.layout) {
+      state.layout = data.layout;
+      selectedId = null;
+      syncBackgroundPreview();
+      renderLayerList();
+      populateInspector();
+      drawCanvas();
+      refreshTrueJpeg();
+      showToast('已切换预设模板');
+    }
+  }
+
+  async function loadVendorThemes() {
+    const box = document.getElementById('vendorList');
+    try {
+      const res = await fetch('/api/vendor-themes');
+      const list = await res.json();
+      if (!list.length) {
+        box.innerHTML = '<div style="color:var(--text-muted);font-size:12px;">未扫描到原厂主题目录</div>';
+        return;
+      }
+      box.innerHTML = list.map(item => {
+        const thumb = item.preview_path
+          ? `<img src="/api/image?path=${encodeURIComponent(item.preview_path)}" loading="lazy" />`
+          : `<div style="height:100%;display:flex;align-items:center;justify-content:center;color:var(--text-muted);">无预览封面</div>`;
+        return `
+          <div class="vendor-card">
+            <div class="vendor-thumb">
+              ${thumb}
+              <span class="vendor-res">${item.width}×${item.height} · ${item.widget_count}控件</span>
+            </div>
+            <div class="vendor-body">
+              <div class="vendor-title" title="${escapeHtml(item.label)}">${escapeHtml(item.label)}</div>
+              <button class="btn sm primary" onclick="importVendorTheme(${JSON.stringify(item.full_path).replace(/"/g,'&quot;')})">导入画布</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    } catch (e) {
+      box.innerHTML = '<div style="color:var(--danger);font-size:12px;">扫描原厂主题失败</div>';
+    }
+  }
+
+  async function importVendorTheme(fullPath) {
+    showToast('正在转换并导入原厂主题...');
+    const convertVideo = document.getElementById('convertVideoChk').checked;
+    try {
+      const res = await fetch('/api/vendor-themes/import', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ full_path: fullPath, convert_video: convertVideo })
+      });
+      const data = await res.json();
+      if (data.layout) {
+        await fetchFullState(true);
+        selectedId = null;
+        bgImagePathLoaded = '';
+        syncBackgroundPreview();
+        renderLayerList();
+        populateInspector();
+        drawCanvas();
+        refreshTrueJpeg();
+        showToast('原厂主题已按 24-bit 真彩画质完整导入');
+      }
+    } catch (e) {
+      alert('导入主题失败: ' + e);
+    }
+  }
+
+  async function updateDeviceSetting(patch) {
+    try {
+      const res = await fetch('/api/device', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(patch)
+      });
+      const data = await res.json();
+      if (data.ok) showToast('硬件设置已实时生效');
+    } catch (e) {
+      console.error(e);
+    }
+  }
+
+  function updateTelemetryUI() {
+    const s = state.sensors || {};
+    const d = state.device || {};
+    const dot = document.getElementById('connDot');
+    const txt = document.getElementById('connText');
+    if (d.connected) {
+      dot.classList.add('ok');
+      txt.textContent = `${d.port} · ${d.model || 'LCD'} · ${d.width}×${d.height} · FW ${d.version}`;
+    } else {
+      dot.classList.remove('ok');
+      txt.textContent = '副屏未连接 (正在自动重连 COM 端口...)';
+    }
+
+    const ct = s.cpu_temp != null ? `${Math.round(s.cpu_temp)}°C / ` : '';
+    document.getElementById('telCpu').textContent = `${ct}${Math.round(s.cpu_usage || 0)}% (${s.cpu_freq_mhz || 0}MHz)`;
+    const gt = s.gpu_temp != null ? `${Math.round(s.gpu_temp)}°C` : '--';
+    const gu = s.gpu_usage != null ? `${Math.round(s.gpu_usage)}%` : '--';
+    const gp = s.gpu_power_w != null ? ` ${Math.round(s.gpu_power_w)}W` : '';
+    document.getElementById('telGpu').textContent = `${gt} / ${gu}${gp}`;
+    document.getElementById('telRam').textContent = `${Number(s.mem_used_gb||0).toFixed(1)}/${Number(s.mem_total_gb||0).toFixed(1)}GB (${Math.round(s.mem_usage||0)}%)`;
+    document.getElementById('telNet').textContent = `↓${Math.round(s.net_down_kbps||0)} ↑${Math.round(s.net_up_kbps||0)} KB/s`;
+  }
+
+  async function fetchFullState(initControls = true) {
+    const res = await fetch('/api/state');
+    const data = await res.json();
+    state.config = data.config;
+    state.layout = data.layout;
+    state.sensors = data.sensors;
+    state.device = data.device;
+
+    if (initControls && data.config) {
+      document.getElementById('devBrightness').value = data.config.device.brightness;
+      document.getElementById('lblBrightness').textContent = data.config.device.brightness + '%';
+      document.getElementById('devRotate').value = String(data.config.device.rotate);
+      document.getElementById('devInterval').value = String(data.config.runtime.frame_interval_ms);
+      document.getElementById('devAutostart').checked = !!data.autostart;
+      document.getElementById('devPaused').checked = !!data.paused;
+    }
+
+    syncBackgroundPreview();
+    renderLayerList();
+    populateInspector();
+    updateTelemetryUI();
+    drawCanvas();
+  }
+
+  // 每秒轻量拉取一次传感器数值更新画布预览
+  setInterval(async () => {
+    if (dragCtx) return;
+    try {
+      const res = await fetch('/api/state');
+      const data = await res.json();
+      state.sensors = data.sensors;
+      state.device = data.device;
+      updateTelemetryUI();
+      if (previewMode === 'edit') drawCanvas();
+      else refreshTrueJpeg();
+    } catch (_) {}
+  }, 1000);
+
+  fetchFullState(true);
+</script>
+</body>
+</html>

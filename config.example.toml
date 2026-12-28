@@ -1,0 +1,44 @@
+# lovingcool-rs 配置文件示例（首次运行如不存在 config.toml 将自动使用默认配置）
+
+[device]
+# 留空则自动按 VID:PID (33C3:7788) 查找串口，也可手动指定如 "COM3"
+port = ""
+vid = 0x33C3
+pid = 0x7788
+baudrate = 2000000
+# 屏幕默认背光亮度 (0-100)
+brightness = 100
+# 画面物理旋转角度 (0 / 90 / 180 / 270)
+rotate = 270
+# 单帧 JPEG 最大体积上限（KB），固件 <= 2.8 实测 54 KB 最稳定清晰
+max_jpeg_kb = 54.0
+# 初始 JPEG 质量 (1-100)
+jpeg_quality = 92
+# 若自动探测失败，回退的屏幕宽高
+width = 480
+height = 480
+
+[runtime]
+# 传感器采样间隔（毫秒）
+sensor_interval_ms = 500
+# 推送刷新间隔（毫秒）。动态视频帧序列/GIF 建议 100ms (~10 FPS)；纯静态仪表盘可调至 1000ms
+frame_interval_ms = 100
+# 断线重连间隔（毫秒）
+reconnect_interval_ms = 2000
+# 是否启用 Windows 系统托盘图标（仅在 daemon 模式生效）
+tray = true
+
+[theme]
+# 渲染模式（统一使用 layout.json 可视化画布引擎）
+mode = "studio"
+# 可选：自定义背景图片、GIF 或 24-bit JPEG 帧序列目录路径
+background = ""
+# 可选：原厂主题 JSON 文件路径，例如：
+# theme_json = "%APPDATA%\\LOVINGCOOL_MONITOR_INTERNAL\\themes\\your_theme.json"
+theme_json = ""
+# 可选：自定义字体文件路径（留空则自动查找 Windows 系统字体）
+font_path = ""
+# 主题主色 (RGB)
+accent_rgb = [147, 239, 220]
+# 是否在画面上显示时间
+show_clock = true
